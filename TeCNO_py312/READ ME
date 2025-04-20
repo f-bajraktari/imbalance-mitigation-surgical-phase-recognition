@@ -1,1 +1,2 @@
-
+code aktualisiert auf Nightly Pytorch und Cuda 12.8, um auf RTX 5090 zu laufen.
+Basiert auf dem aktualisierten Code von Charlotta Reetz.
