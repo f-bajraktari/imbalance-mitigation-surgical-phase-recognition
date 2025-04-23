@@ -20,14 +20,14 @@ class TwoHeadResNet50Model(nn.Module):
         self.model = models.resnet50(weights=ResNet50_Weights.DEFAULT if hparams.pretrained else None)
         # replace final layer with number of labels
         self.model.fc = Identity()
-        self.dropout = nn.Dropout(p=0.7)
+        # self.dropout = nn.Dropout(p=0.7)
         self.fc_phase = nn.Linear(2048, hparams.out_features)
         self.fc_tool = nn.Linear(2048, hparams.out_features)
 
     def forward(self, x):
         now = datetime.now()
         out_stem = self.model(x)
-        out_stem = self.dropout(out_stem)
+        # out_stem = self.dropout(out_stem)
         phase = self.fc_phase(out_stem)
         tool = self.fc_tool(out_stem)
         return out_stem, phase, tool
