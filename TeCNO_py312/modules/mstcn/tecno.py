@@ -1,10 +1,11 @@
 import logging
 import torch
 from torch import optim
-from torch.utils.data.distributed import DistributedSampler
+# from torch.utils.data.distributed import DistributedSampler
 from torch.utils.data import DataLoader
-from pytorch_lightning.metrics.utils import _input_format_classification
-from pytorch_lightning.core.lightning import LightningModule
+# from pytorch_lightning.metrics.utils import _input_format_classification
+# from pytorch_lightning.core.lightning import LightningModule
+from pytorch_lightning import LightningModule
 from utils.metric_helper import AccuracyStages, RecallOverClasse, PrecisionOverClasses
 from torch import nn
 import numpy as np
@@ -12,14 +13,19 @@ import numpy as np
 
 class TeCNO(LightningModule):
     def __init__(self, hparams, model, dataset):
-        super(TeCNO, self).__init__()
-        self.hparams = hparams
+        # super(TeCNO, self).__init__()
+        super().__init__() 
+        # self.hparams = hparams
+        self.save_hyperparameters(hparams)
         self.batch_size = hparams.batch_size
         self.dataset = dataset
         self.model = model
         self.weights_train = np.asarray(self.dataset.weights["train"])
         self.ce_loss = nn.CrossEntropyLoss(weight=torch.from_numpy(self.weights_train).float())
         self.init_metrics()
+        self._val_outputs = []
+        self._train_outputs = []
+        self._test_outputs = []
 
     def init_metrics(self):
         self.train_acc_stages = AccuracyStages(num_stages=self.hparams.mstcn_stages)
@@ -27,13 +33,15 @@ class TeCNO(LightningModule):
         self.max_acc_last_stage = {"epoch": 0, "acc": 0}
         self.max_acc_global = {"epoch": 0, "acc": 0 , "stage": 0, "last_stage_max_acc_is_global": False}
 
-        self.precision_metric = PrecisionOverClasses(num_classes=7)
-        self.recall_metric = RecallOverClasse(num_classes=7)
+        # self.precision_metric = PrecisionOverClasses(num_classes=7)
+        self.precision_metric = PrecisionOverClasses(num_classes=self.hparams.out_features)
+        # self.recall_metric = RecallOverClasse(num_classes=7)
+        self.recall_metric = RecallOverClasse(num_classes=self.hparams.out_features)
         #self.cm_metric = ConfusionMatrix(num_classes=10)
 
     def forward(self, x):
         video_fe = x.transpose(2, 1)
-        y_classes = self.model.forward(video_fe)
+        y_classes = self.model(video_fe)
         y_classes = torch.softmax(y_classes, dim=2)
         return y_classes
 
@@ -73,9 +81,14 @@ class TeCNO(LightningModule):
                 self.log(f"{step}_recall_{self.dataset.class_labels[n]}",p ,on_step=True, on_epoch=True)'''
 
     def calc_precision_and_recall(self, y_pred, y_true, step="val"):
-        y_max_pred, y_true = _input_format_classification(y_pred[-1], y_true, threshold=0.5)
-        precision = self.precision_metric(y_max_pred, y_true)
-        recall = self.recall_metric(y_max_pred, y_true)
+        last_logits = y_pred[-1]
+        if last_logits.ndim == 3:
+            last_logits = last_logits.squeeze().transpose(1, 0)
+        preds = torch.argmax(last_logits, dim=1)
+        targets = y_true.squeeze()
+        # y_max_pred, y_true = _input_format_classification(y_pred[-1], y_true, threshold=0.5)
+        precision = self.precision_metric(preds, targets)
+        recall = self.recall_metric(preds, targets)
         #if step == "val":
         #    self.log_precision_and_recall(precision, recall, step=step)
         return precision, recall
@@ -104,11 +117,19 @@ class TeCNO(LightningModule):
         acc_stages_dict = {f"train_S{s+1}_acc":acc_stages[s] for s in range(len(acc_stages))}
         acc_stages_dict["train_acc"] = acc_stages_dict.pop(f"train_S{len(acc_stages)}_acc") # Renaming metric of last Stage
         self.log_dict(acc_stages_dict, on_epoch=True, on_step=False)
-        return {"loss":loss, "precision": precision, "recall": recall}
+        # return {"loss":loss, "precision": precision, "recall": recall}
+        self._train_outputs.append({"precision": precision, "recall": recall})  # neu: Ausgabe speichern :contentReference[oaicite:4]{index=4}
+        return {"loss": loss}
 
 
-    def training_epoch_end(self, outputs):
-        self.log_average_precision_recall(outputs, step="train")
+    # def training_epoch_end(self, outputs):
+    #    self.log_average_precision_recall(outputs, step="train")
+    def on_train_epoch_end(self):
+        if not self._train_outputs:
+            return
+        self.log_average_precision_recall(self._train_outputs, step="train")
+        self._train_outputs.clear()
+    
 
 
     def validation_step(self, batch, batch_idx):
@@ -124,10 +145,12 @@ class TeCNO(LightningModule):
         self.log_dict(metric_dict, on_epoch=True, on_step=False)
         metric_dict["precision"] = precision
         metric_dict["recall"] = recall
+        self._val_outputs.append(metric_dict)
         return metric_dict
 
 
-    def validation_epoch_end(self, outputs):
+    # def validation_epoch_end(self, outputs):
+    def on_validation_epoch_end(self):    
         """
         Called at the end of validation to aggregate outputs
         :param outputs: list of individual outputs of each validation step
@@ -135,14 +158,23 @@ class TeCNO(LightningModule):
         self.max_acc_last_stage = {"epoch": 0, "acc": 0}
         self.max_acc_global = {"epoch": 0, "acc": 0 , "stage": 0}
         """
-        val_acc_stage_last_epoch = torch.stack([o["val_acc"] for o in outputs]).mean()
-
+        # val_acc_stage_last_epoch = torch.stack([o["val_acc"] for o in outputs]).mean()
+        if not self._val_outputs:
+            return    
+        outputs = self._val_outputs
+        vals = [
+            o["val_acc"] if isinstance(o["val_acc"], torch.Tensor)
+            else torch.tensor(o["val_acc"], device=self.device)
+            for o in outputs]
+        val_acc_stage_last_epoch = torch.stack(vals).mean()
+        
         if val_acc_stage_last_epoch > self.max_acc_last_stage["acc"]:
             self.max_acc_last_stage["acc"] = val_acc_stage_last_epoch
             self.max_acc_last_stage["epoch"] = self.current_epoch
 
         self.log("val: max acc last Stage", self.max_acc_last_stage["acc"])
         self.log_average_precision_recall(outputs, step="val")
+        self._val_outputs.clear()
 
 
 
@@ -160,13 +192,28 @@ class TeCNO(LightningModule):
         self.log_dict(metric_dict, on_epoch=True, on_step=False)
         metric_dict["precision"] = precision
         metric_dict["recall"] = recall
+        # return metric_dict
+        self._test_outputs.append(metric_dict)
         return metric_dict
 
 
-    def test_epoch_end(self, outputs):
-        test_acc = torch.stack([o["test_acc"] for o in outputs]).mean()
+    # def test_epoch_end(self, outputs):
+    def on_test_epoch_end(self):
+        # test_acc = torch.stack([o["test_acc"] for o in outputs]).mean()
+        if not self._test_outputs:
+            return
+        outputs = self._test_outputs
+        test_acc_tensors = []
+        for o in outputs:
+            val = o["test_acc"]
+            if isinstance(val, torch.Tensor):
+                test_acc_tensors.append(val)
+            else:
+                test_acc_tensors.append(torch.tensor(val, device=self.device))
+        test_acc = torch.stack(test_acc_tensors).mean()
         self.log("test_acc", test_acc)
         self.log_average_precision_recall(outputs, step="test")
+        self._test_outputs.clear()
 
 
 
@@ -175,7 +222,7 @@ class TeCNO(LightningModule):
                                lr=self.hparams.learning_rate)
         return [optimizer]  #, [scheduler]
 
-    def __dataloader(self, split=None):
+    ''' def __dataloader(self, split=None):
         dataset = self.dataset.data[split]
         should_shuffle = False
         if split == "train":
@@ -194,22 +241,36 @@ class TeCNO(LightningModule):
             num_workers=self.hparams.num_workers,
             pin_memory=True,
         )
-        return loader
+        return loader '''
+
+    def __dataloader(self, split: str):
+        # veraltet: __dataloader mit DistributedSampler
+        shuffle = (split == "train")
+        return DataLoader(
+            dataset=self.dataset.data[split],
+            batch_size=self.batch_size,
+            shuffle=shuffle,
+            num_workers=self.hparams.num_workers,
+            pin_memory=True
+            )
 
     def train_dataloader(self):
-        dataloader = self.__dataloader(split="train")
+        # dataloader = self.__dataloader(split="train")
+        dataloader = self.__dataloader("train")
         logging.info("training data loader called - size: {}".format(
             len(dataloader.dataset)))
         return dataloader
 
     def val_dataloader(self):
-        dataloader = self.__dataloader(split="val")
+        # dataloader = self.__dataloader(split="val")
+        dataloader = self.__dataloader("val")
         logging.info("validation data loader called - size: {}".format(
             len(dataloader.dataset)))
         return dataloader
 
     def test_dataloader(self):
-        dataloader = self.__dataloader(split="test")
+        # dataloader = self.__dataloader(split="test")
+        dataloader = self.__dataloader("test")
         logging.info("test data loader called  - size: {}".format(
             len(dataloader.dataset)))
         return dataloader
