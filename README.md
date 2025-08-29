@@ -1,5 +1,5 @@
 # KF-Data-Data Imbalance
-Development and Evaluation of Methods to mitigate the effects of imbalanced data in Deep learning-based surgical phase recognition in cholecystectomy
+Development and evaluation of methods to mitigate imbalanced data in deep learning-based surgical phase recognition during cholecystectomy
 
 
 ./original updated:
