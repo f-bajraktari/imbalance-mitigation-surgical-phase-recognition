@@ -1,3 +1,0 @@
-code aktualisiert auf Nightly Pytorch und Cuda 12.8, um auf RTX 5090 zu laufen.
-Basiert auf dem aktualisierten Code von Charlotta Reetz.
-Vorsicht bei ausführen Requirements_py312 -> Nightly Pytorch muss separat über Website von Pytorch installiert werden, kann nicht aus requirements datei installiert werden.
