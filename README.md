@@ -43,3 +43,43 @@ Development and Evaluation of Methods to mitigate the effects of imbalanced data
 
 ./eigene:
 - useful python scripts for frame extraction and pkl-file creation and checks
+
+
+**TeCNO:**
+  - Splitting: 40-8-32
+  - requirements.txt modified by ChatGPT, original file not sufficient
+
+
+**Execution:** 
+  - install python 3.7.17, create pyvenv and install requirements.txt
+  - create folder cholec80/dataframes
+  - create folder TeCNO-master-*/logs
+  - python eigene/create_dataframe_cr.py (change your input directory, original create_dataframe.py yields NaN values)
+  - python eigene/checkdataframe2.py (change your input directory, checking for NaN values in dataframe, possibly editing labels afterwards)
+  - login to wandb in terminal
+  - python train.py -c modules/cnn/config/config_feature_extract.yml (first stage (cnn): change data_root and hyperparameters in config-file)
+  - python train.py -c modules/mstcn/config/config_tcn.yml (second stage (mstcn): change data_root to output logs of cnn run, mind the date!)
+
+**Cholec80 folder structure:**  
+yourCholecDir/cholec80/...  
+&nbsp;./cholec80_split_250px_25fps/...  
+&nbsp;&nbsp;&nbsp;./video01/  
+&nbsp;&nbsp;&nbsp;&nbsp;./00000.png  
+&nbsp;&nbsp;&nbsp;&nbsp;./00001.png  
+&nbsp;&nbsp;&nbsp;&nbsp;...  
+&nbsp;&nbsp;&nbsp;./video02/  
+&nbsp;&nbsp;&nbsp;...  
+&nbsp;&nbsp;&nbsp;./video80  
+&nbsp;./phase_annotations/...  
+&nbsp;&nbsp;&nbsp;./video01-phase.txt  
+&nbsp;&nbsp;&nbsp;...  
+&nbsp;&nbsp;&nbsp;./video80-phase.txt  
+&nbsp;./tool_annotations/...  
+&nbsp;&nbsp;&nbsp;./video01-tool.txt  
+&nbsp;&nbsp;&nbsp;...  
+&nbsp;&nbsp;&nbsp;./video80-tool.txt  
+&nbsp;./video_timestamps/...  
+&nbsp;&nbsp;&nbsp;./video01-timestamp.txt  
+&nbsp;...  
+&nbsp;&nbsp;&nbsp;./video80-timestamp.txt  
+&nbsp;./dataframes/...  
