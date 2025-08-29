@@ -39,3 +39,7 @@ Development and Evaluation of Methods to mitigate the effects of imbalanced data
  - python scripts for pre-training image augmentation:
  	- phase specific fps sampling
 	- interpolation
+
+
+./eigene:
+- useful python scripts for frame extraction and pkl-file creation and checks
