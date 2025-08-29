@@ -1,0 +1,27 @@
+module: mstcn.tecno.TeCNO
+model: mstcn.MultiStageModel
+dataset: cholec80.Cholec80
+out_features: 7
+num_workers: 3
+batch_size: 1
+features_per_seconds: 25
+features_subsampling: 25
+log_every_n_steps: 1
+mstcn_causal_conv: true
+learning_rate: 7.0e-05
+min_epochs: 12
+max_epochs: 100
+mstcn_layers: 10
+mstcn_f_maps: 32
+mstcn_f_dim: 2048
+mstcn_stages: 2
+checkpoint_monitor: val_acc
+checkpoint_save_top_k: 1
+early_stop_monitor: val_acc
+early_stop_patience: 3
+devices:
+- 0
+accelerator: gpu
+strategy: ddp
+data_root: logs/250607-090850_FeatureExtraction_Cholec80FeatureExtract_cnn_TwoHeadResNet50Model/cholec80_pickle_export
+num_sanity_val_steps: 0
