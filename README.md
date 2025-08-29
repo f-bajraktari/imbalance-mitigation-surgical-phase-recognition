@@ -51,7 +51,7 @@ Development and Evaluation of Methods to mitigate the effects of imbalanced data
 
 
 **Execution:** 
-  - install python 3.7.17, create pyvenv and install requirements.txt
+  - install python 3.7.17, create pyvenv and install requirements_update.txt (original requirements.txt is not sufficient and outdated)
   - create folder cholec80/dataframes
   - create folder TeCNO-master-*/logs
   - python eigene/create_dataframe_cr.py (change your input directory, original create_dataframe.py yields NaN values)
