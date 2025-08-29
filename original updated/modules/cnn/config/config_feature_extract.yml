@@ -1,0 +1,76 @@
+
+# module : cnn.feature_extraction.FeatureExtraction
+# model : cnn.TwoHeadResNet50Model
+# data_root : ../cholec80
+# dataset : cholec80_feature_extract.Cholec80FeatureExtract
+# out_features : 7
+# input_height : 224
+# input_width : 224
+# batch_size : 1000
+# fps_sampling : 25
+# fps_sampling_test : 25
+# learning_rate : 0.0005
+# dataset_mode : img_multilabel
+# early_stopping_metric : val_acc_phase
+# pretrained : True
+# save_top_k : 1
+# max_epochs : 26 # 30
+# min_epochs : 16 # 20
+# num_tasks : 2
+# num_sanity_val_steps : 4
+# test_extract : True
+# #accelerator: ddp_spawn
+# num_workers : 24
+# gpus : [0] # all available -1
+#resume_from_checkpoint : logs/201103-000243_FeatureExtraction_Cholec80FeatureExtract_cnn_TwoHeadResNet50Model/checkpoints/201103-000243_FeatureExtraction_Cholec80FeatureExtract_cnn_TwoHeadResNet50Model-epoch=10-val_acc_phase=0.83.ckpt
+
+module: cnn.feature_extraction.FeatureExtraction
+model: cnn.TwoHeadResNet50Model
+data_root: cholec80
+dataset: cholec80_feature_extract.Cholec80FeatureExtract
+out_features: 7
+input_height: 224
+input_width: 224
+batch_size: 1000
+fps_sampling: 25
+fps_sampling_test: 25
+learning_rate: 0.0005     # org: 0.0005
+dataset_mode: img_multilabel
+pretrained: True
+# -- ModelCheckpoint / EarlyStopping --
+#early_stopping_metric: val_acc_phase      # veraltet
+early_stop_monitor: val_acc_phase
+#save_top_k: 1                            # veraltet
+checkpoint_save_top_k: 1
+# (optional, falls du eine andere Metrik für das Checkpoint-Monitoring willst)
+checkpoint_monitor: val_acc_phase
+max_epochs: 26   # 30
+min_epochs: 6   # 20
+
+num_tasks: 2
+num_sanity_val_steps: 4
+test_extract: true
+
+# -- Trainer Hardware & Resume --
+#accelerator: ddp_spawn                  # veraltet
+accelerator: gpu
+strategy: ddp
+
+#gpus: 0                                 # veraltet
+devices: 0
+
+#resume_from_checkpoint: logs/...       # veraltet
+ckpt_path: null
+
+# -- Dataloader & Logging --
+num_workers: 24
+limit_train_batches: 1.0
+limit_val_batches: 1.0
+limit_test_batches: 1.0
+overfit_batches: 0.0
+check_val_every_n_epoch: 1
+log_interval: 100
+log_save_interval: 100
+row_log_interval: 100
+fast_dev_run: false
+output_path: logs
