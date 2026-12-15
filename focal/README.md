@@ -1,10 +1,5 @@
 # Table of Contents
-<img src="assets/tecno_logo.png"
-     alt="logo tecno"
-     width=150px
-     style="margin-right:50px"
-     align="right" />
-     
+
 1. [**About**](#about)
 2. [**Getting started**](#getting-started)
      1. [**Prerequisites**](#prerequisites)
@@ -18,11 +13,6 @@ TeCNO performs hierarchical prediction refinement with causal, dilated convoluti
      
 Link to paper: [**TeCNO Paper**](https://arxiv.org/abs/2003.10751)
 
-
-<p align="center">
-     <img src="assets/abstract_tecno.png"
-          alt="logo tecno"
-          width=1000px />
 </p>
 
 # Getting started
