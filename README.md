@@ -1,4 +1,4 @@
-# KF-Data-Data Imbalance
+# Video Data Imbalance Mitigation for Surgical Phase Recognition
 Development and evaluation of methods to mitigate imbalanced data in deep learning-based surgical phase recognition during cholecystectomy
 
 
