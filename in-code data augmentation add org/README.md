@@ -74,7 +74,3 @@ python train.py -c modules/mstcn/config/config_tcn.yml
 
 For any problems and question please open an [Issue](https://github.com/tobiascz/TeCNO/issues/new/choose)
 
-
-[1.2]: http://i.imgur.com/wWzX9uB.png (twitter icon without padding)
-[1]: http://www.twitter.com/tobiasczempiel
-Follow me on [![alt text][1.2]][1]
